@@ -55,9 +55,9 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Hex turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.</string>
+	<string>Hex records speech for dictation. Audio stays local unless you choose Gemini for direct keyboard dictation, which sends audio to Google.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Hex uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.</string>
+	<string>Hex uses Apple's on-device speech recognition for local dictation.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIBackgroundModes</key>

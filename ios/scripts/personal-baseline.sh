@@ -31,6 +31,7 @@ replace("project.yml", "CFBundleDisplayName: Hex\n", "CFBundleDisplayName: Hex F
 replace("project.yml", "CFBundleDisplayName: Hex Keyboard\n", "CFBundleDisplayName: Hex Fork Keyboard\n")
 for path in ("HEXMobile/Onboarding.swift", "HEXMobile/KeyboardSetup.swift"):
     replace(path, 'title: "Hex Keyboard"', 'title: "Hex Fork Keyboard"')
+replace("HEXMobile/Onboarding.swift", "›  Hex Keyboard  ›", "›  Hex Fork Keyboard  ›")
 replace("project.yml", "    DEVELOPMENT_TEAM: 5NZ4Q7NXJ4\n", "")
 replace("project.yml", "PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile",
         "PRODUCT_BUNDLE_IDENTIFIER: " + base, 8)

@@ -7,6 +7,14 @@ and every `--snap-state` scene the app and the keyboard render.
 
 ## Settings (`ContentView`, `HEXMobile/Settings/`)
 
+In the personal fork on iOS 26+, Dictation › Keyboard transcription selects
+Local (default) or Gemini Transcribe 1. Save writes the model to shared defaults
+and any new key to the device-only Keychain with the app group as access group.
+A blank field keeps the saved key. Remove saved key also selects Local.
+Test uses the entered or saved key and a bundled synthetic speech sample
+(`GeminiTest.wav`, generated with eSpeak NG saying “Testing dictation. One two
+three.”). Test neither saves changes nor requires microphone access.
+
 Home fits one screen: the
 Hex header (with "Ready" or "Finish setup ›" on the right, swapping with the recording and warm-mic pills),
 Dictate, and four rows that each open a short page, then **iOS Settings ↗**

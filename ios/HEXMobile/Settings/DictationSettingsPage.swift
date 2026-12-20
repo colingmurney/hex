@@ -94,6 +94,10 @@ struct DictationSettingsPage: View {
 
     var body: some View {
         SettingsPageScaffold(title: "Dictation", startsAt: opensAtSpeechModel ? Self.speechModelRow : nil) {
+            if #available(iOS 26, *) {
+                SettingsSectionHeader(title: "Keyboard transcription")
+                KeyboardTranscriptionCard()
+            }
             SettingsCard {
                 HStack(spacing: 12) {
                     SettingsRowLabel(title: String(localized: "Style"))
