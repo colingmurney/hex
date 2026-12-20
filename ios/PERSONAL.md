@@ -1,11 +1,22 @@
 # Personal Hex · Phase 1
 
-**Next checkpoint — run stock local dictation on an iPhone 13.** Based on
+**Next checkpoint — test Gemini on device.** Based on
 [canonical dev at 7b17f790](https://github.com/anomalyco/hex/tree/7b17f790a2d7e36b7f3f51c9353c2e897855f9c2/ios).
 The fork retains the [MIT notice](../LICENSE) and [acknowledgements](docs/acknowledgements.md).
 GitHub Actions is disabled on the fork. Linux review and build-copy checks passed.
-Xcode compilation, simulator tests, Personal Team provisioning and phone tests are pending.
-Gemini work waits for the phone test.
+The 2026-12-20 Mac handoff confirmed Debug build, installation, free team signing
+and App Groups at 25936edc (Xcode 27.3, iOS 27.2.1). Direct Apple Speech worked
+with the app terminated, including offline, insertion in two apps, cancellation,
+repeat and reopen. Both keyboards enabled together remain untested. Simulator
+baseline reported 1,347 tests, 12 skips and one failure in
+`AutocorrectEngineTests.testYourOwnApostropheFixesLeanItsTowardIts`.
+Upstream comparison pending. Keep the original baseline build for rollback.
+
+On this Mac use `~/.local/bin/xcodegen` (2.49.1 wrapper, not a symlink, which
+can lose SettingPresets) and the installed Metal Toolchain. If missing, use
+`xcodebuild -downloadComponent MetalToolchain`. For a group mismatch select
+the Personal Team once in the affected target's Signing & Capabilities pane
+so Xcode attaches the group. Reuse the saved team and suffix across builds.
 
 ## Mac setup
 

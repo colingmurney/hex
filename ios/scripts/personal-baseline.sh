@@ -27,6 +27,10 @@ def replace(path, old, new, count=1):
         sys.exit(f"Upstream identity changed in {path}. Check the build copy before proceeding.")
     path.write_text(source.replace(old, new))
 
+replace("project.yml", "CFBundleDisplayName: Hex\n", "CFBundleDisplayName: Hex Fork\n", 2)
+replace("project.yml", "CFBundleDisplayName: Hex Keyboard\n", "CFBundleDisplayName: Hex Fork Keyboard\n")
+for path in ("HEXMobile/Onboarding.swift", "HEXMobile/KeyboardSetup.swift"):
+    replace(path, 'title: "Hex Keyboard"', 'title: "Hex Fork Keyboard"')
 replace("project.yml", "    DEVELOPMENT_TEAM: 5NZ4Q7NXJ4\n", "")
 replace("project.yml", "PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile",
         "PRODUCT_BUNDLE_IDENTIFIER: " + base, 8)
