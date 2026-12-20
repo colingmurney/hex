@@ -1,0 +1,53 @@
+import Foundation
+import XCTest
+@testable import HEX
+
+final class GeminiTranscriptionTests: XCTestCase {
+    func testAudioOnly() throws {
+        let marker = UUID().uuidString
+        let request = try GeminiTranscription.request(key: marker)
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.url?.absoluteString, "https://generativelanguage.googleapis.com/v1beta/interactions")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "x-goog-api-key"), marker)
+        let wav = Data(0...255)
+        let body = try GeminiTranscription.payload(wav: wav)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(Set(json.keys), ["input", "model", "store", "generation_config"])
+        XCTAssertEqual(json["model"] as? String, "gemini-transcribe-1")
+        XCTAssertEqual(json["store"] as? Bool, false)
+        XCTAssertEqual(json["input"] as? [[String: String]], [
+            ["type": "audio", "mime_type": "audio/wav", "data": wav.base64EncodedString()]
+        ])
+        XCTAssertEqual(json["generation_config"] as? [String: [String: [String: String]]],
+                       ["transcription_config": ["mode": ["type": "verbatim"]]])
+    }
+
+    func testCompletedOutputOnly() throws {
+        let response = Data(#"""
+        {"status":"completed","steps":[
+          {"type":"user_input","content":[{"type":"text","text":"ignore"}]},
+          {"type":"model_output","content":[{"type":"text","text":" Hello"},{"type":"text","text":" world "}]}
+        ]}
+        """#.utf8)
+        XCTAssertEqual(try GeminiTranscription.transcript(status: 200, data: response), "Hello world")
+    }
+
+    func testFailures() {
+        func check(_ status: Int, _ expected: GeminiFailure, _ json: String = "{}") {
+            XCTAssertThrowsError(try GeminiTranscription.transcript(status: status, data: Data(json.utf8))) {
+                XCTAssertEqual($0 as? GeminiFailure, expected)
+            }
+        }
+        check(200, .service, #"{"status":"in_progress"}"#)
+        check(200, .empty, #"{"status":"completed","steps":[]}"#)
+        check(400, .denied, #"{"error":{"details":[{"reason":"API_KEY_INVALID"}]}}"#)
+        check(400, .unsupported)
+        check(403, .denied)
+        check(429, .quota)
+        check(504, .timeout)
+        check(503, .service)
+        XCTAssertThrowsError(try GeminiTranscription.request(key: " "))
+        XCTAssertThrowsError(try GeminiTranscription.request(key: "a\nb"))
+        XCTAssertThrowsError(try GeminiTranscription.payload(wav: Data(count: GeminiTranscription.maxBytes + 1)))
+    }
+}
