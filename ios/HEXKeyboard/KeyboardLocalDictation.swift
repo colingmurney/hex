@@ -17,6 +17,8 @@ final class KeyboardLocalDictation {
         let id: String
         let document: UUID?
         var preferences: DictationPipeline.Preferences
+        let model = KeyboardTranscriptionModel.current
+        var finishedByUser = false
         var interrupted = false
         /// The finished recording's file name and length, once it stopped.
         var recording: (fileName: String, seconds: TimeInterval)?
@@ -855,6 +857,7 @@ final class KeyboardLocalDictation {
 
     func stop() {
         guard case .active(var state) = session else { return }
+        state.job.finishedByUser = true
         switch state.resources {
         case .awaitingAudioSession, .awaitingPage, .awaitingFirstAudio:
             guard !state.stopRequested else { return }
@@ -1163,18 +1166,35 @@ final class KeyboardLocalDictation {
         }
         let preferences = job.preferences
         let hints = preferences.recognitionHints
+        let captureInterrupted = state.watch.interruptedSince != nil
         Self.transcribingJobs.insert(job.id)
         let task = Task { [weak self] in
             defer { Self.transcribingJobs.remove(job.id) }
             let started = Date()
             do {
-                let (heard, language, engine) = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds)
+                let (heard, language, engine): (String, Locale, String)
+                if job.model.shouldUpload(
+                    finishedByUser: job.finishedByUser,
+                    interrupted: job.interrupted || captureInterrupted,
+                    selected: .current
+                ) {
+                    // Gemini auto-detects speech. Hex's local formatting still uses its chosen locale.
+                    let settings = LanguageSettings()
+                    language = Locale(identifier: settings.effectiveDictationLanguage
+                        ?? settings.wantedDictationLanguage() ?? Locale.current.identifier)
+                    engine = GeminiTranscription.model
+                    heard = try await GeminiTranscription.transcribe(url, key: GeminiCredential.read())
+                    KeyboardProbeLog.shared.write("Gemini keyboard transcription completed")
+                } else {
+                    let local = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds)
+                    (heard, language, engine) = (local.0, local.1.locale, local.2)
+                }
                 // A recording left for the next keyboard stays until its text is held.
                 if !job.interrupted { try? FileManager.default.removeItem(at: url) }
-                let locale = language.identifier
+                let locale = language.identifier(.bcp47)
                 // The app's steps (but Apple Intelligence's cleanup), snapshotted at capture start.
                 let pipeline = DictationPipeline(preferences: preferences, language: locale)
-                let steps = await pipeline.run(heard, translationSource: language.locale.language)
+                let steps = await pipeline.run(heard, translationSource: language.language)
                 let translated = steps.translated
                 let text = steps.formatted
                 KeyboardProbeLog.shared.write("transcribed in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(text.count) chars \(KeyboardProbeLog.memory())")
@@ -1214,6 +1234,7 @@ final class KeyboardLocalDictation {
                     )
                     : nil
                 await self.showAndHoldFinalWords(text, job: job)
+                guard !Task.isCancelled, self.session.job === job else { return }
                 self.setSession(.finished(
                     job: job,
                     result: KeyboardResult(
@@ -1232,7 +1253,9 @@ final class KeyboardLocalDictation {
                 }
                 guard let self, !Task.isCancelled,
                       case .transcribing(let currentJob, _, _) = self.session, currentJob.id == jobID else { return }
-                if EmptyCapture.endsQuietly(error) {
+                if let failure = error as? GeminiFailure {
+                    self.fail(failure.rawValue)
+                } else if EmptyCapture.endsQuietly(error) {
                     self.endQuietly("no speech")
                 } else {
                     self.fail(

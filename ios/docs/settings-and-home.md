@@ -75,7 +75,7 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   default until you choose, Medium or Strong; choosing one plays a key tick at it), Emoji key,
   Emoji suggestions (Full only; the strip's emoji, with or without the key) and Clear emoji
   history while either is on, which asks first; and a field to try the keyboard in.
-- **Privacy:** "Everything stays on this iPhone", Learn how I type (what it
+- **Privacy:** local and Gemini data handling, Learn how I type (what it
   learned below the switch), and under **Advanced**, Record typing logs (off
   by default) with its Typing logs viewer while it's on; last, under **Feedback**, what
   Send feedback sends and when (only in a build with a report key).

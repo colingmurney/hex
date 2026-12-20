@@ -9,7 +9,16 @@ nonisolated enum KeyboardTranscriptionModel: String, CaseIterable {
     private static let preference = "personal.directKeyboard.model"
 
     static var current: Self {
-        Self(rawValue: KeyboardBridge.sharedDefaults?.string(forKey: preference) ?? "") ?? .local
+        read(from: KeyboardBridge.sharedDefaults)
+    }
+
+    static func read(from defaults: UserDefaults?) -> Self {
+        Self(rawValue: defaults?.string(forKey: preference) ?? "") ?? .local
+    }
+
+    /// Require opt-in both when recording started and when the user finished it.
+    func shouldUpload(finishedByUser: Bool, interrupted: Bool, selected: Self) -> Bool {
+        self == .gemini && selected == .gemini && finishedByUser && !interrupted
     }
 
     func save() throws {

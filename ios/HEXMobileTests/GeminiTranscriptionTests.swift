@@ -3,6 +3,23 @@ import XCTest
 @testable import HEX
 
 final class GeminiTranscriptionTests: XCTestCase {
+    func testUploadRequiresExplicitFinishAndContinuousConsent() {
+        XCTAssertEqual(KeyboardTranscriptionModel.read(from: nil), .local)
+        XCTAssertEqual(KeyboardTranscriptionModel.gemini.rawValue, GeminiTranscription.model)
+        for start in KeyboardTranscriptionModel.allCases {
+            for end in KeyboardTranscriptionModel.allCases {
+                for finished in [false, true] {
+                    for interrupted in [false, true] {
+                        XCTAssertEqual(
+                            start.shouldUpload(finishedByUser: finished, interrupted: interrupted, selected: end),
+                            finished && !interrupted && start == .gemini && end == .gemini
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     func testAudioOnly() throws {
         let marker = UUID().uuidString
         let request = try GeminiTranscription.request(key: marker)

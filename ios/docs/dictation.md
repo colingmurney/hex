@@ -7,6 +7,23 @@ dictation language and translation, warm sessions and live dictation,
 capture, audio and the Action Button. The keyboard's own keys are in
 [keyboard.md](keyboard.md).
 
+## Personal fork · direct keyboard transcription
+
+On iOS 26+ with Full Access and **Keep mic warm** off, select Gemini Transcribe 1
+under Dictation and save. Local remains the default. Only recordings explicitly
+finished via Done or push-to-talk release with Gemini selected at both ends
+can use Google. Hidden or stalled captures finalized by Hex, recovered jobs,
+warm sessions and the containing app retain local recognition. Cancellation
+during upload cannot retract bytes already sent. A failed cloud request surfaces
+a fixed error and never causes an automatic retry.
+
+The keyboard sends only the completed WAV (up to 120 seconds at 16 kHz mono
+PCM16) via an ephemeral HTTPS request. No cursor context, corrections or
+language hints are sent. Google detects speech, then Hex applies the existing
+formatting and translation pipeline using the configured dictation locale.
+Live preview remains local. See [settings](settings-and-home.md) and
+[build and verification notes](../PERSONAL.md).
+
 ## App status and engines
 
 **Status:** Internal TestFlight app (`HEXMobile`), custom keyboard extension
@@ -40,7 +57,7 @@ than starting needs (`os_proc_available_memory`: 32 MB for the first
 dictation, 24 MB once the capture web view is loaded) Dictate and the Hex key
 say "Not enough memory to dictate here" in one line with **Open Hex** and ✕
 instead, and nothing opens unless Open Hex is tapped (`KeyboardDictationBlock`);
-Dictate works again by itself once there is room. Audio never leaves the iPhone. From iOS 26 Hex
+Dictate works again by itself once there is room. Local recognition keeps audio on the iPhone. From iOS 26 Hex
 never asks for Speech Recognition access: that permission covers `SFSpeechRecognizer`,
 which Hex uses only before iOS 26, and `SpeechAnalyzer` runs without it in the app and
 the keyboard alike (a TestFlight tester who turned it off dictated, iOS 27.0.1, build 51).

@@ -2,12 +2,13 @@
 
 **Status:** Internal TestFlight app (`HEXMobile`), custom keyboard extension
 (`HEXKeyboard`), and Live Activity + Control Center widget extension
-(`HEXWidgets`). Dictation runs on the iPhone: Apple Speech on iOS 26+
+(`HEXWidgets`). Default dictation runs on the iPhone: Apple Speech on iOS 26+
 (`SpeechTranscriber`, or `DictationTranscriber` for the languages it lacks),
 FluidAudio Parakeet V2 (iOS 18+, English), and `SFSpeechRecognizer` before
 iOS 26. The keyboard dictates by itself on iOS 26+ (in-keyboard dictation), or
 over the shared App Group (`group.anomaly.hex.mobile`) in a warm session.
-Audio never leaves the iPhone, and Hex removes each capture's file after
+The [personal fork](PERSONAL.md) can send direct keyboard audio to Google when
+Gemini is selected. Hex removes each capture's file after
 inference, cancellation, or failure.
 
 This README is the map. Each area's detail lives in `docs/`, and the doc for
