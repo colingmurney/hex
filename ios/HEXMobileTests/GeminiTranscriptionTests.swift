@@ -3,20 +3,49 @@ import XCTest
 @testable import HEX
 
 final class GeminiTranscriptionTests: XCTestCase {
-    func testUploadRequiresExplicitFinishAndContinuousConsent() {
+    func testConsentAndShortClips() {
+        let defaults = GeminiOptions()
         XCTAssertEqual(KeyboardTranscriptionModel.read(from: nil), .local)
         XCTAssertEqual(KeyboardTranscriptionModel.gemini.rawValue, GeminiTranscription.model)
-        for start in KeyboardTranscriptionModel.allCases {
-            for end in KeyboardTranscriptionModel.allCases {
+        XCTAssertNil(GeminiOptions.start(inApp: false, model: .local, options: defaults))
+        XCTAssertNil(GeminiOptions.start(inApp: true, model: .gemini, options: defaults))
+        let all = GeminiOptions(includeApp: true)
+        XCTAssertEqual(GeminiOptions.start(inApp: true, model: .gemini, options: all), all)
+        XCTAssertEqual(GeminiOptions.start(inApp: false, model: .gemini, options: defaults), defaults)
+        for duration in [0.30, 0.399, 0.4, 0.6] {
+            for current in [nil, defaults, all] {
                 for finished in [false, true] {
                     for interrupted in [false, true] {
                         XCTAssertEqual(
-                            start.shouldUpload(finishedByUser: finished, interrupted: interrupted, selected: end),
-                            finished && !interrupted && start == .gemini && end == .gemini
+                            defaults.permitsUpload(seconds: duration, finishedByUser: finished, interrupted: interrupted, current: current),
+                            duration >= 0.4 && finished && !interrupted && current == defaults
                         )
                     }
                 }
             }
+        }
+    }
+
+    func testOptionsAndVocabularyConsent() throws {
+        let terms = ["SwiftUI", "Say \"hello\"", "français"]
+        func config(_ options: GeminiOptions) throws -> [String: Any] {
+            let body = try GeminiTranscription.payload(wav: Data(count: 50), options: options, vocabulary: terms)
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            let generation = try XCTUnwrap(json["generation_config"] as? [String: Any])
+            return try XCTUnwrap(generation["transcription_config"] as? [String: Any])
+        }
+        XCTAssertEqual(Set(try config(.init()).keys), ["mode"])
+        let enabled = try config(.init(smart: true, languageCode: "fr-FR", sendVocabulary: true))
+        XCTAssertEqual(enabled["custom_vocabulary"] as? [String], terms)
+        XCTAssertEqual(enabled["language_codes"] as? [String], ["fr-FR"])
+        XCTAssertEqual(enabled["mode"] as? [String: String], ["type": "smart"])
+        XCTAssertNil(try config(.init(languageCode: "unsupported"))["language_codes"])
+    }
+
+    func testFallbackPolicy() {
+        for failure in [GeminiFailure.offline, .timeout, .denied, .quota, .unsupported, .service, .cancelled, .empty] {
+            XCTAssertFalse(GeminiOptions().canRetryLocally(failure))
+            XCTAssertEqual(GeminiOptions(fallback: true).canRetryLocally(failure), failure == .offline || failure == .timeout)
         }
     }
 
@@ -65,6 +94,22 @@ final class GeminiTranscriptionTests: XCTestCase {
         ]}
         """#.utf8)
         XCTAssertEqual(try GeminiTranscription.transcript(status: 200, data: response), "Hello world")
+    }
+
+    @MainActor
+    func testSmartPipeline() async {
+        // Matching the target skips translation without touching the user's settings.
+        let language = DictationTranslationSettings().targetLanguage
+        let pipeline = DictationPipeline(
+            style: .casual, language: language,
+            replacements: [.init(heard: "widget", meant: "gadget")],
+            lowercase: true, numbersAsDigits: true, cleanupTagger: true
+        )
+        let result = await pipeline.run("API widget", preserveFormatting: true) { _ in
+            XCTFail("Smart must skip refinement")
+            return "changed"
+        }
+        XCTAssertEqual(result.formatted, "API gadget")
     }
 
     func testFailures() {

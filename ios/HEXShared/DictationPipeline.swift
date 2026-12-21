@@ -302,6 +302,7 @@ nonisolated struct DictationPipeline: Sendable {
     func run(
         _ spoken: String,
         translationSource: Locale.Language? = nil,
+        preserveFormatting: Bool = false,
         cleanupOverride: ((String) async -> String?)? = nil,
         refine: ((String) async -> String)? = nil
     ) async -> Stages {
@@ -341,7 +342,7 @@ nonisolated struct DictationPipeline: Sendable {
             + corrections.map(\.meant).filter { $0.contains("£") }
             + replacements.map(\.meant)
         let tagged: String
-        if style == .verbatim || spelled.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if preserveFormatting || style == .verbatim || spelled.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             tagged = spelled
         } else {
             let counted = SpokenCleanupRules.spokenCounts(
@@ -373,7 +374,8 @@ nonisolated struct DictationPipeline: Sendable {
                 tagged = deterministic
             }
         }
-        let refined = await refine?(tagged) ?? tagged
+        // Smart transcripts have already been edited. Keep corrections, spelling and translation.
+        let refined = preserveFormatting ? tagged : (await refine?(tagged) ?? tagged)
         let outcome = await DictationTranslator.translate(
             refined,
             source: source,
@@ -397,7 +399,7 @@ nonisolated struct DictationPipeline: Sendable {
             cleaned: cleaned,
             translated: translated,
             translationFailure: outcome.failure,
-            formatted: format(translated ?? cleaned, language: formatLanguage)
+            formatted: preserveFormatting ? (translated ?? cleaned) : format(translated ?? cleaned, language: formatLanguage)
         )
     }
 

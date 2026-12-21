@@ -17,7 +17,7 @@ final class KeyboardLocalDictation {
         let id: String
         let document: UUID?
         var preferences: DictationPipeline.Preferences
-        let model = KeyboardTranscriptionModel.current
+        let gemini = GeminiOptions.start(inApp: false)
         var finishedByUser = false
         var interrupted = false
         /// The finished recording's file name and length, once it stopped.
@@ -1167,25 +1167,31 @@ final class KeyboardLocalDictation {
         let preferences = job.preferences
         let hints = preferences.recognitionHints
         let captureInterrupted = state.watch.interruptedSince != nil
+        let audioSeconds = Double(frames) / file.outputSampleRate
         Self.transcribingJobs.insert(job.id)
         let task = Task { [weak self] in
             defer { Self.transcribingJobs.remove(job.id) }
             let started = Date()
             do {
                 let (heard, language, engine): (String, Locale, String)
-                if job.model.shouldUpload(
-                    finishedByUser: job.finishedByUser,
-                    interrupted: job.interrupted || captureInterrupted,
-                    selected: .current
-                ) {
-                    // Gemini auto-detects speech. Hex's local formatting still uses its chosen locale.
+                let smart: Bool
+                if let options = job.gemini,
+                   options.permitsUpload(
+                       seconds: audioSeconds, finishedByUser: job.finishedByUser,
+                       interrupted: job.interrupted || captureInterrupted, current: GeminiOptions.start(inApp: false)
+                   ),
+                   let text = try await options.recognize(url, vocabulary: preferences.vocabulary) {
                     let settings = LanguageSettings()
-                    language = Locale(identifier: settings.effectiveDictationLanguage
-                        ?? settings.wantedDictationLanguage() ?? Locale.current.identifier)
+                    let locale = settings.effectiveDictationLanguage ?? settings.wantedDictationLanguage()
+                    language = Locale(identifier: options.languageCode.isEmpty
+                        ? (locale ?? Locale.current.identifier) : options.languageCode)
                     engine = GeminiTranscription.model
-                    heard = try await GeminiTranscription.transcribe(url, key: GeminiCredential.read())
+                    heard = text
+                    smart = options.smart
                     KeyboardProbeLog.shared.write("Gemini keyboard transcription completed")
                 } else {
+                    try Task.checkCancellation()
+                    smart = false
                     let local = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds)
                     (heard, language, engine) = (local.0, local.1.locale, local.2)
                 }
@@ -1194,7 +1200,9 @@ final class KeyboardLocalDictation {
                 let locale = language.identifier(.bcp47)
                 // The app's steps (but Apple Intelligence's cleanup), snapshotted at capture start.
                 let pipeline = DictationPipeline(preferences: preferences, language: locale)
-                let steps = await pipeline.run(heard, translationSource: language.language)
+                let steps = await pipeline.run(
+                    heard, translationSource: language.language, preserveFormatting: smart
+                )
                 let translated = steps.translated
                 let text = steps.formatted
                 KeyboardProbeLog.shared.write("transcribed in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(text.count) chars \(KeyboardProbeLog.memory())")
@@ -1222,13 +1230,13 @@ final class KeyboardLocalDictation {
                     ? DictationStages(
                         engine: engine,
                         locale: locale,
-                        style: preferences.style.rawValue,
+                        style: smart ? "Gemini Smart" : preferences.style.rawValue,
                         recordedMS: Int((seconds * 1000).rounded()),
                         transcribeMS: Int((Date().timeIntervalSince(started) * 1000).rounded()),
                         raw: heard,
                         fixed: steps.fixed,
                         spelled: preferences.vocabulary.isEmpty ? nil : steps.spelled,
-                        tagged: preferences.cleanupTagger && preferences.style != .verbatim ? steps.tagged : nil,
+                        tagged: !smart && preferences.cleanupTagger && preferences.style != .verbatim ? steps.tagged : nil,
                         translated: translated,
                         formatted: steps.formatted
                     )

@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// Only the selected model ID goes into App Group preferences. Unknown values stay local.
+/// Retain the original App Group selection key. Unknown values stay local.
 nonisolated enum KeyboardTranscriptionModel: String, CaseIterable {
     case local
     case gemini = "gemini-transcribe-1"
@@ -14,11 +14,6 @@ nonisolated enum KeyboardTranscriptionModel: String, CaseIterable {
 
     static func read(from defaults: UserDefaults?) -> Self {
         Self(rawValue: defaults?.string(forKey: preference) ?? "") ?? .local
-    }
-
-    /// Require opt-in both when recording started and when the user finished it.
-    func shouldUpload(finishedByUser: Bool, interrupted: Bool, selected: Self) -> Bool {
-        self == .gemini && selected == .gemini && finishedByUser && !interrupted
     }
 
     func save() throws {

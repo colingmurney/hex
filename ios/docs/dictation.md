@@ -14,15 +14,20 @@ under Dictation and save. Local remains the default. Only recordings explicitly
 finished via Done or push-to-talk release with Gemini selected at both ends
 can use Google. Hidden or stalled captures finalized by Hex, recovered jobs,
 warm sessions and the containing app retain local recognition. Cancellation
-during upload cannot retract bytes already sent. A failed cloud request surfaces
-a fixed error and never causes an automatic retry.
+during upload cannot retract bytes already sent. Cloud errors use fixed messages.
 
-The keyboard sends only the completed WAV (up to 120 seconds at 16 kHz mono
-PCM16) via an ephemeral HTTPS request. No cursor context, corrections or
-language hints are sent. Google detects speech, then Hex applies the existing
-formatting and translation pipeline using the configured dictation locale.
-Live preview remains local. See [settings](settings-and-home.md) and
-[build and verification notes](../PERSONAL.md).
+Clips under 400 ms stay local. Gemini receives the WAV (up to 120 seconds at
+16 kHz mono PCM16), optionally a language code and the active custom vocabulary.
+Only terms in the list at both capture and submission qualify. Learned fixes,
+replacements and cursor context stay local. The synthetic connection test always
+uses the original audio-only request. Optional fallback reuses the WAV on a
+connection failure or timeout. There is no second upload.
+
+Verbatim runs through the usual Hex pipeline. Smart uses Google's editing and
+formatting, retaining local corrections, spelling and translation but skipping
+cleanup, refinement and style formatting. Translation uses the explicit Gemini
+hint if selected, otherwise Hex's configured locale. Automatic detection affects
+recognition only. Live preview stays local.
 
 ## App status and engines
 

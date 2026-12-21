@@ -38,7 +38,7 @@ nonisolated enum GeminiTranscription {
         return request
     }
 
-    static func payload(wav: Data) throws -> Data {
+    static func payload(wav: Data, options: GeminiOptions = .init(), vocabulary: [String] = []) throws -> Data {
         guard wav.count > 44 else { throw GeminiFailure.audio }
         guard wav.count <= maxBytes else { throw GeminiFailure.tooLong }
         // Base64 has no JSON metacharacters. Append directly to avoid another large String.
@@ -46,7 +46,9 @@ nonisolated enum GeminiTranscription {
         body.reserveCapacity((wav.count + 2) / 3 * 4 + 256)
         body.append(contentsOf: #"{"model":"\#(model)","store":false,"input":[{"type":"audio","mime_type":"audio/wav","data":""#.utf8)
         body.append(wav.base64EncodedData())
-        body.append(contentsOf: #""}],"generation_config":{"transcription_config":{"mode":{"type":"verbatim"}}}}"#.utf8)
+        body.append(contentsOf: #""}],"generation_config":"#.utf8)
+        body.append(try JSONSerialization.data(withJSONObject: options.configuration(vocabulary: vocabulary)))
+        body.append(0x7D) // closing brace
         return body
     }
 
@@ -94,13 +96,17 @@ nonisolated enum GeminiTranscription {
     }
 
     @concurrent
-    static func transcribe(_ file: URL, key: String) async throws -> String {
+    static func transcribe(
+        _ file: URL, key: String, options: GeminiOptions = .init(), vocabulary: [String] = []
+    ) async throws -> String {
         do {
             try Task.checkCancellation()
             let request = try request(key: key)
             guard let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize else { throw GeminiFailure.audio }
             guard size <= maxBytes else { throw GeminiFailure.tooLong }
-            let body = try payload(wav: Data(contentsOf: file, options: .mappedIfSafe))
+            let body = try payload(
+                wav: Data(contentsOf: file, options: .mappedIfSafe), options: options, vocabulary: vocabulary
+            )
             let config = URLSessionConfiguration.ephemeral
             config.timeoutIntervalForResource = 75
             config.urlCache = nil
@@ -121,7 +127,10 @@ nonisolated enum GeminiTranscription {
             switch error.code {
             case .timedOut: throw GeminiFailure.timeout
             case .cancelled: throw GeminiFailure.cancelled
-            default: throw GeminiFailure.offline
+            case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost,
+                 .dnsLookupFailed, .dataNotAllowed, .internationalRoamingOff:
+                throw GeminiFailure.offline
+            default: throw GeminiFailure.service
             }
         } catch {
             throw GeminiFailure.audio
