@@ -1,6 +1,7 @@
 import AVFAudio
 import Foundation
 import Observation
+import os
 import SwiftUI
 import UIKit
 
@@ -502,7 +503,7 @@ final class DictationController {
         case .ready, .failed:
             startRecording(copyToPasteboard: false)
         case .recording:
-            finishRecording()
+            finishRecording(finishedByUser: true)
         case .modelRequired, .preparingModel, .requestingPermission, .transcribing:
             break
         }
@@ -623,6 +624,7 @@ final class DictationController {
         let captureGeneration = jobGeneration
         transcriptionTask?.cancel()
         transcriptionTask = nil
+        let gemini = GeminiOptions.start(inApp: true)
         let effectiveStyle = styleOverride ?? style
         let usesCleanup = cleanupSettings.isEnabled
         let language = transcriptionLanguageID
@@ -695,6 +697,7 @@ final class DictationController {
                     startedAt: startedAt,
                     keyboardJobID: keyboardJobID,
                     preferences: preferences,
+                    gemini: gemini,
                     usesCleanup: usesCleanup,
                     engine: activeEngine,
                     sharesHeard: sharesHeard,
@@ -731,7 +734,8 @@ final class DictationController {
         }
     }
 
-    func finishRecording() {
+    /// Hardware interruptions, route changes and the duration limit must never initiate uploads.
+    func finishRecording(finishedByUser: Bool = false) {
         guard case .recording(let session) = capture else { return }
 
         stopMetering()
@@ -770,7 +774,8 @@ final class DictationController {
         // A keyboard's dictation finishes with Hex in the background, and in One shot nothing
         // keeps Hex running once the microphone closes: iOS would suspend it mid-transcription
         // and the text would never reach the keyboard.
-        let backgroundTime = keyboardJobID != nil ? BackgroundTime("Keyboard dictation") : nil
+        let needsTime = keyboardJobID != nil || (session.gemini != nil && finishedByUser)
+        let backgroundTime = needsTime ? BackgroundTime("Hex dictation") : nil
 
         transcriptionTask?.cancel()
         transcriptionTask = Task { [weak self] in
@@ -781,16 +786,32 @@ final class DictationController {
             let transcribeStarted = Date()
 
             do {
-                let rawText = try await activeTranscriber.transcribe(
-                    captureURL,
-                    vocabulary: session.preferences.recognitionHints
-                )
-                guard let self, self.jobGeneration == captureGeneration, !Task.isCancelled else {
-                    return
+                let (rawText, transcriptLanguage): (String, String)
+                let smart: Bool
+                let usedGemini: Bool
+                if let options = session.gemini,
+                   options.permitsUpload(
+                       seconds: finalDuration, finishedByUser: finishedByUser, interrupted: false,
+                       current: GeminiOptions.start(inApp: true)
+                   ),
+                   let text = try await options.recognize(captureURL, vocabulary: session.preferences.vocabulary) {
+                    rawText = text
+                    transcriptLanguage = options.languageCode.isEmpty ? session.language : options.languageCode
+                    smart = options.smart
+                    usedGemini = true
+                    #if DEBUG
+                    Logger(subsystem: "hex.personal", category: "dictation").notice("Gemini app transcription completed")
+                    #endif
+                } else {
+                    try Task.checkCancellation()
+                    rawText = try await activeTranscriber.transcribe(
+                        captureURL, vocabulary: session.preferences.recognitionHints
+                    )
+                    transcriptLanguage = await activeTranscriber.lastTranscriptLanguage ?? session.language
+                    smart = false
+                    usedGemini = false
                 }
-                // The steps in-keyboard dictation runs too, plus Apple Intelligence's cleanup,
-                // in the language the transcript came out in.
-                let transcriptLanguage = await activeTranscriber.lastTranscriptLanguage ?? session.language
+                guard let self, self.jobGeneration == captureGeneration, !Task.isCancelled else { return }
                 let pipeline = DictationPipeline(
                     preferences: session.preferences,
                     language: transcriptLanguage
@@ -800,6 +821,7 @@ final class DictationController {
                 let cleanupTerms = session.preferences.recognitionHints
                 let stages = await pipeline.run(
                     rawText,
+                    preserveFormatting: smart,
                     cleanupOverride: session.preferences.cleanupTagger ? { spelled in
                         await self.cleanupTagger.clean(
                             spelled,
@@ -839,16 +861,16 @@ final class DictationController {
                 if keyboardJobID != nil {
                     let dictationStages: DictationStages? = TypingLogSettings().isEnabled
                         ? DictationStages(
-                            engine: self.engineName,
-                            language: self.transcriptionLanguage,
-                            style: session.preferences.style.rawValue,
+                            engine: usedGemini ? GeminiTranscription.model : self.engineName,
+                            language: usedGemini ? transcriptLanguage : self.transcriptionLanguage,
+                            style: smart ? "Gemini Smart" : session.preferences.style.rawValue,
                             recordedMS: Int((finalDuration * 1000).rounded()),
                             transcribeMS: Int((Date().timeIntervalSince(transcribeStarted) * 1000).rounded()),
                             raw: rawText,
                             fixed: stages.fixed,
                             spelled: stages.spelled,
-                            tagged: session.preferences.cleanupTagger && session.preferences.style != .verbatim ? stages.tagged : nil,
-                            cleaned: session.usesCleanup && session.preferences.style != .verbatim ? stages.cleaned : nil,
+                            tagged: !smart && session.preferences.cleanupTagger && session.preferences.style != .verbatim ? stages.tagged : nil,
+                            cleaned: !smart && session.usesCleanup && session.preferences.style != .verbatim ? stages.cleaned : nil,
                             translated: translated,
                             formatted: formatted
                         )
@@ -885,7 +907,7 @@ final class DictationController {
                     self.resumePendingHandoffIfReady()
                     return
                 }
-                let message = UserFacingError.message(for: error, context: .transcription)
+                let message = (error as? GeminiFailure)?.rawValue ?? UserFacingError.message(for: error, context: .transcription)
                 self.setKeyboardMessage(keyboardJobID != nil ? message : nil)
                 self.transition(capture: .failed(
                     message: TimedMessage(text: message, at: self.now()),
@@ -1067,7 +1089,7 @@ final class DictationController {
                 return
             }
             guard capture.isRecording, capture.keyboardJobID == command.jobID else { return }
-            finishRecording()
+            finishRecording(finishedByUser: true)
         case .cancel:
             if case .opening(_, let jobID) = capture, jobID == command.jobID {
                 cancelCurrentJob()
@@ -1286,7 +1308,7 @@ final class DictationController {
         switch command {
         case .toggleDictation:
             if phase == .recording {
-                finishRecording()
+                finishRecording(finishedByUser: true)
                 if let task = transcriptionTask {
                     await task.value
                 }
@@ -1305,7 +1327,7 @@ final class DictationController {
 
         case .stopDictation:
             guard phase == .recording else { return transcript }
-            finishRecording()
+            finishRecording(finishedByUser: true)
             if let task = transcriptionTask {
                 await task.value
             }

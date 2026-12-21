@@ -2,6 +2,7 @@ import SwiftUI
 
 struct KeyboardTranscriptionCard: View {
     @State private var model = KeyboardTranscriptionModel.current
+    @State private var options = GeminiOptions.current
     @State private var draft = ""
     @State private var message = ""
     @State private var test: Task<Void, Never>?
@@ -13,27 +14,19 @@ struct KeyboardTranscriptionCard: View {
     var body: some View {
         SettingsCard {
             VStack(alignment: .leading, spacing: 12) {
-                Picker("Keyboard transcription", selection: $model) {
+                Picker("Transcription engine", selection: $model) {
                     Text("Local").tag(KeyboardTranscriptionModel.local)
                     Text("Gemini Transcribe 1").tag(KeyboardTranscriptionModel.gemini)
                 }
                 .pickerStyle(.segmented)
 
                 if model == .gemini {
-                    Text("With Full Access and Keep mic warm off, finishing direct keyboard dictation sends up to two minutes of audio to Google. Free-tier data may be used to improve Google products. Paid projects may incur charges. Warm sessions and dictation in Hex stay local.")
+                    Text("Direct keyboard dictation sends audio to Google when you finish. Keep mic warm off for direct capture. Free-tier data may improve Google products. Paid projects may incur charges.")
                         .font(.footnote)
-                    SecureField("Gemini API key", text: Binding(
-                        get: { draft },
-                        set: { resetTest(); draft = $0 }
-                    ))
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .textFieldStyle(.roundedBorder)
-                        .privacySensitive()
-                    Text("Leave blank to use the saved key. Test sends a synthetic voice sample to Google without saving.")
-                        .font(.footnote)
-                    Button("Remove saved key", role: .destructive) { confirmRemoval = true }
-                        .font(.footnote)
+                    geminiControls
+                    DisclosureGroup("API key and connection") {
+                        connection
+                    }
                 }
 
                 HStack {
@@ -56,14 +49,78 @@ struct KeyboardTranscriptionCard: View {
                 do {
                     try KeyboardTranscriptionModel.local.save()
                     try GeminiCredential.remove()
+                    options = GeminiOptions()
+                    try options.save()
                     draft = ""
                     model = .local
                 } catch { message = GeminiFailure.keychain.rawValue }
             }
         }
+        .onChange(of: options) { resetTest() }
         .onChange(of: model) { resetTest() }
         .onChange(of: scene) { if scene == .background { draft = ""; resetTest() } }
         .onDisappear { draft = ""; resetTest() }
+    }
+
+    private var geminiControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Transcription mode", selection: $options.smart) {
+                Text("Verbatim").tag(false)
+                Text("Smart").tag(true)
+            }
+            .pickerStyle(.segmented)
+            Text(options.smart
+                ? "Google applies spoken edits and formatting. Hex skips cleanup and style. Local spelling, replacements and translation still apply."
+                : "Hex applies your style and formatting after transcription.")
+                .font(.footnote)
+            LabeledContent("Language hint") {
+                Picker("Language hint", selection: $options.languageCode) {
+                    Text("Automatic").tag("")
+                    ForEach(Self.languageHints, id: \.self) { code in
+                        Text(Self.languageName(code)).tag(code)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+            }
+            Toggle("Send custom vocabulary", isOn: $options.sendVocabulary)
+            if options.sendVocabulary {
+                Text("Google receives the active Custom vocabulary list with each recording. Learned corrections and word replacements stay local.")
+                    .font(.footnote)
+            }
+            Toggle("Retry locally on network failure", isOn: $options.fallback)
+            Toggle("Include app and system dictation", isOn: $options.includeApp)
+            Text(options.includeApp
+                ? "Finishing in Hex, warm sessions, the Action Button or Control Center also sends audio to Google. Automatic stops stay local."
+                : "Hex, warm sessions and system controls use Local.")
+                .font(.footnote)
+        }
+    }
+
+    private static func languageName(_ code: String) -> String {
+        Locale.current.localizedString(forIdentifier: code) ?? code
+    }
+
+    private static let languageHints = GeminiOptions.languages.sorted {
+        languageName($0).localizedCaseInsensitiveCompare(languageName($1)) == .orderedAscending
+    }
+
+    private var connection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SecureField("Gemini API key", text: Binding(
+                get: { draft },
+                set: { resetTest(); draft = $0 }
+            ))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .textFieldStyle(.roundedBorder)
+            .privacySensitive()
+            Text("Blank keeps the saved key. Test sends only synthetic speech in Verbatim mode. It does not save changes.")
+                .font(.footnote)
+            Button("Remove saved key", role: .destructive) { confirmRemoval = true }
+                .font(.footnote)
+        }
+        .padding(.top, 8)
     }
 
     private func resetTest() {
@@ -75,7 +132,10 @@ struct KeyboardTranscriptionCard: View {
     private func save() {
         resetTest()
         do {
-            if model == .gemini, !entered.isEmpty { try GeminiCredential.write(entered) }
+            if model == .gemini {
+                if !entered.isEmpty { try GeminiCredential.write(entered) }
+                try options.save()
+            }
             try model.save()
             draft = ""
             message = model == .local ? "Local saved." : "Gemini Transcribe 1 saved."

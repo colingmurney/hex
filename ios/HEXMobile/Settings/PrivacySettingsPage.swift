@@ -14,7 +14,7 @@ struct PrivacySettingsPage: View {
             HStack(spacing: 7) {
                 Image(systemName: "lock.fill")
                     .font(.caption.weight(.medium))
-                Text("Local by default. Gemini sends keyboard audio to Google.")
+                Text("Local by default. Gemini sends audio and any enabled language hint or custom vocabulary to Google.")
                     .font(.subheadline)
             }
             .foregroundStyle(HexTheme.textMuted)

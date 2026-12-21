@@ -7,14 +7,16 @@ dictation language and translation, warm sessions and live dictation,
 capture, audio and the Action Button. The keyboard's own keys are in
 [keyboard.md](keyboard.md).
 
-## Personal fork · direct keyboard transcription
+## Personal fork · Gemini transcription
 
-On iOS 26+ with Full Access and **Keep mic warm** off, select Gemini Transcribe 1
-under Dictation and save. Local remains the default. Only recordings explicitly
-finished via Done or push-to-talk release with Gemini selected at both ends
-can use Google. Hidden or stalled captures finalized by Hex, recovered jobs,
-warm sessions and the containing app retain local recognition. Cancellation
-during upload cannot retract bytes already sent. Cloud errors use fixed messages.
+On iOS 26+, direct capture requires Full Access with Keep mic warm off.
+Local is the default. Gemini covers direct keyboard captures. A separate opt-in
+also enables app, warm mic, Action Button and Control Center dictation. The
+containing app retains its normal model readiness checks and 60-second limit.
+Only an explicit finish (Done, push-to-talk release or a system stop command)
+with matching options at start and finish can send audio. Automatic stops,
+recovered recordings and unconfirmed interruptions stay local. Cancellation
+cannot retract bytes already sent. Cloud errors use fixed messages.
 
 Clips under 400 ms stay local. Gemini receives the WAV (up to 120 seconds at
 16 kHz mono PCM16), optionally a language code and the active custom vocabulary.

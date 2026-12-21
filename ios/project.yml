@@ -71,7 +71,7 @@ targets:
                 - hexwords
               public.mime-type:
                 - application/vnd.anomaly.hex-words+json
-        NSMicrophoneUsageDescription: Hex records speech for dictation. Audio stays local unless you choose Gemini for direct keyboard dictation, which sends audio to Google.
+        NSMicrophoneUsageDescription: Hex records speech for dictation. Gemini sends audio to Google for the dictation paths you enable. Local dictation stays on this device.
         NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition for local dictation.
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
@@ -129,7 +129,7 @@ targets:
       path: HEXKeyboard/Info.plist
       properties:
         CFBundleDisplayName: Hex Keyboard
-        NSMicrophoneUsageDescription: Hex records speech for dictation. Audio stays local unless you choose Gemini for direct keyboard dictation, which sends audio to Google.
+        NSMicrophoneUsageDescription: Hex records speech for dictation. Gemini sends audio to Google for the dictation paths you enable. Local dictation stays on this device.
         NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition for local dictation.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

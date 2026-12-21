@@ -55,7 +55,7 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Hex records speech for dictation. Audio stays local unless you choose Gemini for direct keyboard dictation, which sends audio to Google.</string>
+	<string>Hex records speech for dictation. Gemini sends audio to Google for the dictation paths you enable. Local dictation stays on this device.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Hex uses Apple's on-device speech recognition for local dictation.</string>
 	<key>NSSupportsLiveActivities</key>

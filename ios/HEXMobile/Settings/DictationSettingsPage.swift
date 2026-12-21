@@ -95,7 +95,7 @@ struct DictationSettingsPage: View {
     var body: some View {
         SettingsPageScaffold(title: "Dictation", startsAt: opensAtSpeechModel ? Self.speechModelRow : nil) {
             if #available(iOS 26, *) {
-                SettingsSectionHeader(title: "Keyboard transcription")
+                SettingsSectionHeader(title: "Transcription engine")
                 KeyboardTranscriptionCard()
             }
             SettingsCard {
@@ -273,6 +273,7 @@ struct DictationSettingsPage: View {
                 HexWordsRows(isOn: customVocabularyOn)
             }
 
+            SettingsSectionHeader(title: "Local recognition")
             SettingsCard {
                 SettingsToggleRow(
                     title: String(localized: "Speech model in keyboard"),

@@ -7,8 +7,8 @@
 FluidAudio Parakeet V2 (iOS 18+, English), and `SFSpeechRecognizer` before
 iOS 26. The keyboard dictates by itself on iOS 26+ (in-keyboard dictation), or
 over the shared App Group (`group.anomaly.hex.mobile`) in a warm session.
-The [personal fork](PERSONAL.md) can send direct keyboard audio to Google when
-Gemini is selected. Hex removes each capture's file after
+The [personal fork](PERSONAL.md) supports Gemini for direct keyboard dictation
+and, by separate opt-in, app recordings and warm sessions. Hex removes each capture's file after
 inference, cancellation, or failure.
 
 This README is the map. Each area's detail lives in `docs/`, and the doc for
