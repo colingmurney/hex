@@ -1,9 +1,9 @@
 # Phase 2 Mac handoff
 
-Build and verify `personal/gemini-options`. Application source at `62d7c672`.
+Build and verify `personal/gemini-settings-polish`. Application source at `ef0e3e10`.
 Start with a clean checkout, read AGENTS.md, ios/PERSONAL.md and the two area
-docs linked there. Review the changes from `09c75d9f`. Preserve both
-`~/HexBaseline` and `~/HexGemini`. Reuse the existing suffix, Personal Team,
+docs linked there. Review the changes from `4d5407e5`. Preserve
+`~/HexBaseline`, `~/HexGemini` and `~/HexGeminiOptions`. Reuse the existing suffix, Personal Team,
 App Group and XcodeGen wrapper. Keep any credentials, IDs, logs, transcripts,
 audio and screenshots out of Git. Never ask for a key in chat or the terminal.
 Have the owner enter it privately. Avoid screenshots during key entry.
@@ -16,10 +16,10 @@ directory if the example path is taken. The helper exports committed HEAD.
 
 ```sh
 cd "$HOME/Developer/hex-personal"
-git fetch origin refs/heads/personal/gemini-options:refs/remotes/origin/personal/gemini-options
-git switch -c personal/gemini-options origin/personal/gemini-options
+git fetch origin refs/heads/personal/gemini-settings-polish:refs/remotes/origin/personal/gemini-settings-polish
+git switch -c personal/gemini-settings-polish origin/personal/gemini-settings-polish
 git log -1 --oneline
-build="$HOME/HexGeminiOptions"
+build="$HOME/HexGeminiPolish"
 bash ios/scripts/personal-baseline.sh "$(cat "$HOME/.config/hex-personal/suffix")" "$build"
 cd "$build/ios"
 "$HOME/.local/bin/xcodegen" generate
@@ -28,7 +28,7 @@ xcrun devicectl list devices
 ```
 
 Set SIM_UDID to an available simulator ID and DEVICE_UDID to the phone's
-Xcode destination ID locally. Verify generated identities against ~/HexGemini.
+Xcode destination ID locally. Verify generated identities against ~/HexGeminiOptions.
 Run tests before installing. Keep Xcode signed in and phone unlocked.
 
 ```sh
@@ -47,7 +47,7 @@ xcrun devicectl device install app --device "$DEVICE_UDID" \
   "$build/DerivedData/Build/Products/Debug-iphoneos/HEX.app"
 ```
 
-Expect nine Gemini tests. Check new SwiftUI controls, Swift 6 isolation,
+Expect ten Gemini tests. Check new SwiftUI controls, Swift 6 isolation,
 redirect callback dispatch and warnings. The redirect test calls the Apple
 delegate with a suspended task. It does not send a live redirect. Don't
 chase the unrelated Phase 1 apostrophe failure. If fixes are needed, commit
@@ -56,40 +56,28 @@ owner approval.
 
 ## Acceptance in priority order
 
-1. **Key UX first.** On a clean simulator select Gemini without a key. Local
-   should remain selected after Cancel. Use a disposable dummy value offline,
-   never a real secret on the simulator. Check Save key and use Gemini, Add key
-   without switching, Replace saved key, Cancel, removal and relaunch. Check
-   dark-on-light action contrast while the keyboard is up. Save must work after
-   a failed test. Verify Keychain status and a constant mask in both modes.
-   On the phone confirm the existing saved key survives the update and Manage
-   › Test saved key works. Leave the real key intact. Switch engines repeatedly
-   with no Save and verify persistence. Confirm all new data-sharing options
-   start off, with Verbatim and Automatic selected.
-2. **Direct path.** Full Access on, Keep mic warm and Live words off. Terminate
-   the containing app. Test insertion in two apps and cancellation, including
-   process checks. Try a 0.3 s tap and a deliberate short word. Below 400 ms
-   there should be no upload. Hex may discard very short clips.
-3. **Formatting and translation.** Test Verbatim with two Hex styles. Compare
-   Smart with a spoken correction and a coding instruction. Check local
-   replacements and that Smart skips extra style and cleanup. With the owner,
-   install necessary Apple packs, choose an explicit source hint and a different
-   translation target. Confirm the switch stays on and translation works.
-   Successful translations skip replacements by upstream design.
-4. **Privacy.** Test a language hint and Automatic. Only enable Send custom
-   vocabulary if the owner agrees to share the entire active vocabulary list.
-   Use harmless terms. Verify changed choices survive reopening. Confirm by
-   source and tests that learned corrections are excluded. Never dump payloads.
-5. **Network recovery.** Use Airplane Mode with Wi-Fi off. Retry locally off
-   should display a connection error. Turn it on and repeat. The same recording
-   should insert once via Local. Reconnect and verify Gemini resumes. Check
-   cancellation. Never deliberately exhaust quota.
-6. **App scope.** Verify app and warm sessions stay local by default. With
-   owner consent enable Include app and system dictation. Try Done in Hex, a
-   warm keyboard session and Control Center if available. iPhone 13 has no
-   Action Button. Mark unavailable hardware untested. Check automatic stop and
-   interrupted recordings stay local. Keep the app's 60-second limit distinct
-   from direct keyboard's 120-second cap. Check near-cap memory if practical.
+1. On a clean simulator verify that Save key is visible and disabled before
+   entry, including whitespace. Rapidly tap Gemini then Add key. The first
+   sheet must stay Save key and use Gemini. Cancel must leave Local selected.
+   Use dummy values in the simulator only. Verify the action remains legible
+   with the keyboard up. Check replacement and removal there. Keep the real
+   phone key intact. Verify existing option values survive the update.
+2. Check that Hex formatting and Gemini Smart are clearly distinct from the
+   Style picker. Expand Gemini options. Check active vocabulary sharing,
+   retry, app scope and hint summaries at iPhone 13 width. Confirm the scope
+   remains visible while collapsed. Check a language hint and Automatic.
+3. Compare the in-app result label with the Debug markers for an explicit
+   app dictation with app scope off and on, and an offline local retry.
+   Changing settings afterwards should leave the old result label intact.
+4. With app terminated and Keep mic warm off, confirm direct dictation and
+   insertion. Test an explicit Custom vocabulary › Word replacements pair
+   (quibble → kwibble) mid-sentence with translation off. Try both formatting
+   modes. Confirm translation with installed packs and check the setting after
+   reopening. Keep test terms harmless and avoid sharing any new private terms.
+5. If practical test remaining coverage from the last session. Try warm mic,
+   Control Center, cancellation during retry, automatic stop, interruption and
+   near-cap memory (60 s app, 120 s keyboard). The iPhone 13 has no Action
+   Button. Do not deliberately exhaust quota. Mark missing coverage untested.
 
 Debug markers under subsystem `hex.personal`, category `dictation`, are
 `Gemini upload requested`, `Retrying Gemini recording locally`, and
@@ -102,4 +90,4 @@ Use filtered diagnostics and report only sanitized findings.
 Restore the owner's chosen options after tests. Return PASS, FAIL or NOT
 TESTED per item, commit and build folder, test counts, new warnings, UI
 observations, device evidence, memory and remaining issues. If rollback is
-needed, rebuild and install from ~/HexGemini using its existing identifiers.
+needed, rebuild and install from ~/HexGeminiOptions using its existing identifiers.

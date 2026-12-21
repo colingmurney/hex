@@ -1,11 +1,18 @@
 # Personal Hex · Phase 2
 
-**Gemini options and key management await Mac and phone verification.**
-Linux parsed changed Swift sources, checked a fresh export, and ran seven
-isolated tests with stubbed platform dependencies and Linux delegate dispatch.
-The two pipeline tests and Apple-specific behavior need Xcode. See the
-[Mac handoff](MAC-HANDOFF.md), [settings](docs/settings-and-home.md) and
-[dictation behavior](docs/dictation.md).
+**Verified build 4d5407e5** in ~/HexGeminiOptions. The Dec 20–21 Mac handoff
+reported 132 selected simulator tests passing, including all nine Gemini tests.
+The physical iPhone 13 ran 17 direct Gemini completions with the app terminated,
+one keyboard process, no memory warnings and a 38.6 MB peak. Keychain retention,
+engine switching, Smart, Casual and Polished, English to French translation,
+offline retry and the opt-in app route worked. Key removal was simulator-only.
+Vocabulary benefit remains unproven. Smart can rewrite instructions, and
+Gemini verbatim omitted some fillers in testing.
+
+**Follow-up awaiting Mac verification** on personal/gemini-settings-polish.
+See the [Mac handoff](MAC-HANDOFF.md) for UI checks, replacement regression and
+remaining device coverage. No preferences or credentials need migration.
+See [settings](docs/settings-and-home.md) and [dictation](docs/dictation.md).
 
 ## Phase 1 results
 
@@ -32,11 +39,6 @@ Actions disabled. Debug only. The upstream Release audit expects upstream IDs.
   3.84 s for 54.9 s, a 45.8 MB peak footprint and no memory warnings or
   keyboard restarts. In Phase 1 a 0.3 s tap reached Gemini and failures required
   a new dictation. These observations do not establish safety near the cap.
-- **Still unverified** — redirect refusal, key removal, near-limit behavior,
-  live quota and invalid-key errors, styles and translation with Gemini.
-  Install the Apple language packs and confirm translation remains enabled
-  before testing it. The earlier attempt had the switch off.
-
 ## Renewal and rollback
 
 The first profiles expire 2026-12-27. From the existing build folder use
@@ -44,12 +46,12 @@ the device build and install commands below with the saved team, same IDs
 and unlocked phone. Skip export and project generation for renewal.
 
 ```sh
-build="$HOME/HexGemini"
+build="$HOME/HexGeminiOptions"
 cd "$build/ios"
 xcrun devicectl list devices
 ```
 
-## Recreating the verified Phase 1 build from Git
+## Recreating the verified Phase 2 build from Git
 
 Start from a clean checkout. Fetch the feature branch explicitly even in a
 single-branch clone. Keep the original baseline folder for rollback. The new
@@ -58,9 +60,9 @@ Keep the suffix, team, device identifiers and key outside Git.
 
 ```sh
 cd "$HOME/Developer/hex-personal"
-git fetch origin refs/heads/personal/gemini-transcription:refs/remotes/origin/personal/gemini-transcription
-git switch --detach bc42138986c4effab8cddcae8773af7fdd2445b6
-build="$HOME/HexGemini-Rebuild"
+git fetch origin refs/heads/personal/gemini-options:refs/remotes/origin/personal/gemini-options
+git switch --detach 4d5407e5492c4594878970d072a95eede6819d2c
+build="$HOME/HexGeminiOptions-Rebuild"
 bash ios/scripts/personal-baseline.sh "$(cat "$HOME/.config/hex-personal/suffix")" "$build"
 cd "$build/ios"
 "$HOME/.local/bin/xcodegen" generate
@@ -85,17 +87,17 @@ xcrun devicectl device install app --device "$DEVICE_UDID" \
 ```
 
 For renewal after [seven days](https://developer.apple.com/help/account/basics/about-your-developer-account),
-repeat build and install with the same folder and identifiers. For rollback set
-`build="$HOME/HexBaseline"`, change to its ios directory and rebuild and install.
+repeat build and install with the same folder and identifiers. For Phase 1 rollback set
+`build="$HOME/HexGemini"`, change to its ios directory and rebuild and install.
 
-## Phase 1 acceptance on the phone
+## Basic acceptance on the phone
 
 1. Open Hex Fork › Dictation. Set Keep mic warm and Live words off for testing.
    Ensure Settings › General › Keyboard › Keyboards › Hex Fork Keyboard has
    Full Access. Verify Local first. Leave Speech model in keyboard off.
 2. Select Gemini Transcribe 1. Enter the key privately on the phone. Test sends
-   synthetic speech and doesn't save. Save separately, reopen and test with the
-   field empty to check the Keychain read. Save works independently of Test.
+   synthetic speech and doesn't save. Save separately, reopen and use Manage
+   › Test saved key to check the Keychain read. Save works independently of Test.
 3. Terminate the containing app. Dictate harmless speech in Notes and a second
    app. Confirm no app launch, one insertion at the cursor and the Debug marker
    `Gemini keyboard transcription completed` in the keyboard capture log or
