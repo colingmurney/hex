@@ -1,9 +1,11 @@
 # Phase 2 Mac handoff
 
-Build and verify `personal/gemini-settings-polish`. Application source at `ef0e3e10`.
+The installed `personal/gemini-settings-polish` checkpoint is `bf764039`.
+For renewal use [the existing build](PERSONAL.md#renewal-and-rollback).
+The steps below are for a fresh verification build.
 Start with a clean checkout, read AGENTS.md, ios/PERSONAL.md and the two area
 docs linked there. Review the changes from `4d5407e5`. Preserve
-`~/HexBaseline`, `~/HexGemini` and `~/HexGeminiOptions`. Reuse the existing suffix, Personal Team,
+`~/HexBaseline`, `~/HexGemini` `~/HexGeminiOptions` and `~/HexGeminiPolish`. Reuse the existing suffix, Personal Team,
 App Group and XcodeGen wrapper. Keep any credentials, IDs, logs, transcripts,
 audio and screenshots out of Git. Never ask for a key in chat or the terminal.
 Have the owner enter it privately. Avoid screenshots during key entry.
@@ -17,9 +19,9 @@ directory if the example path is taken. The helper exports committed HEAD.
 ```sh
 cd "$HOME/Developer/hex-personal"
 git fetch origin refs/heads/personal/gemini-settings-polish:refs/remotes/origin/personal/gemini-settings-polish
-git switch -c personal/gemini-settings-polish origin/personal/gemini-settings-polish
+git switch --detach bf7640391158af34e252d50f5a8d8e6e46e30866
 git log -1 --oneline
-build="$HOME/HexGeminiPolish"
+build="$HOME/HexGeminiPolish-Rebuild"
 bash ios/scripts/personal-baseline.sh "$(cat "$HOME/.config/hex-personal/suffix")" "$build"
 cd "$build/ios"
 "$HOME/.local/bin/xcodegen" generate
@@ -29,6 +31,10 @@ xcrun devicectl list devices
 
 Set SIM_UDID to an available simulator ID and DEVICE_UDID to the phone's
 Xcode destination ID locally. Verify generated identities against ~/HexGeminiOptions.
+Use a clean simulator before onboarding. Shared settings caused capitalization
+failures in `testCustomVocabularyAppliesOnlyWhenCaptured` and
+`testCleanupRunsBeforeFormattingOnlyWhenCapturedAndSkipsVerbatim` on both
+4d5407e5 and the polish branch. The clean run passed all 133 selected tests.
 Run tests before installing. Keep Xcode signed in and phone unlocked.
 
 ```sh

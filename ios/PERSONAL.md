@@ -1,6 +1,21 @@
 # Personal Hex · Phase 2
 
-**Verified build 4d5407e5** in ~/HexGeminiOptions. The Dec 20–21 Mac handoff
+**Installed checkpoint bf764039** in `~/HexGeminiPolish` (2026-12-21).
+The Mac handoff reported 133/133 selected tests on a clean simulator,
+including 10 Gemini tests. The installed build includes the Mac switch
+tint and padding fix, confirmed in the simulator and on the iPhone 13.
+The owner confirmed settings and key retention, engine labels, and an
+explicit word replacement. Both formatting modes were covered by unit test.
+Use Manage › Remove saved key to clear the credential. Reinstallation
+preserved it during testing.
+
+**Remaining checks** include a language hint, translation setting persistence,
+the result label after offline retry, warm sessions, Control Center, interruption,
+automatic stop, retry cancellation and near-limit memory. No Action Button
+on this phone. See [Mac checks](MAC-HANDOFF.md), [settings](docs/settings-and-home.md)
+and [dictation](docs/dictation.md).
+
+**Earlier build 4d5407e5** in ~/HexGeminiOptions. The Dec 20–21 Mac handoff
 reported 132 selected simulator tests passing, including all nine Gemini tests.
 The physical iPhone 13 ran 17 direct Gemini completions with the app terminated,
 one keyboard process, no memory warnings and a 38.6 MB peak. Keychain retention,
@@ -8,11 +23,6 @@ engine switching, Smart, Casual and Polished, English to French translation,
 offline retry and the opt-in app route worked. Key removal was simulator-only.
 Vocabulary benefit remains unproven. Smart can rewrite instructions, and
 Gemini verbatim omitted some fillers in testing.
-
-**Follow-up awaiting Mac verification** on personal/gemini-settings-polish.
-See the [Mac handoff](MAC-HANDOFF.md) for UI checks, replacement regression and
-remaining device coverage. No preferences or credentials need migration.
-See [settings](docs/settings-and-home.md) and [dictation](docs/dictation.md).
 
 ## Phase 1 results
 
@@ -39,6 +49,7 @@ Actions disabled. Debug only. The upstream Release audit expects upstream IDs.
   3.84 s for 54.9 s, a 45.8 MB peak footprint and no memory warnings or
   keyboard restarts. In Phase 1 a 0.3 s tap reached Gemini and failures required
   a new dictation. These observations do not establish safety near the cap.
+
 ## Renewal and rollback
 
 The first profiles expire 2026-12-27. From the existing build folder use
@@ -46,7 +57,7 @@ the device build and install commands below with the saved team, same IDs
 and unlocked phone. Skip export and project generation for renewal.
 
 ```sh
-build="$HOME/HexGeminiOptions"
+build="$HOME/HexGeminiPolish"
 cd "$build/ios"
 xcrun devicectl list devices
 ```
@@ -60,9 +71,9 @@ Keep the suffix, team, device identifiers and key outside Git.
 
 ```sh
 cd "$HOME/Developer/hex-personal"
-git fetch origin refs/heads/personal/gemini-options:refs/remotes/origin/personal/gemini-options
-git switch --detach 4d5407e5492c4594878970d072a95eede6819d2c
-build="$HOME/HexGeminiOptions-Rebuild"
+git fetch origin refs/heads/personal/gemini-settings-polish:refs/remotes/origin/personal/gemini-settings-polish
+git switch --detach bf7640391158af34e252d50f5a8d8e6e46e30866
+build="$HOME/HexGeminiPolish-Rebuild"
 bash ios/scripts/personal-baseline.sh "$(cat "$HOME/.config/hex-personal/suffix")" "$build"
 cd "$build/ios"
 "$HOME/.local/bin/xcodegen" generate
