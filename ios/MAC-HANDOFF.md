@@ -35,7 +35,10 @@ Run tests before installing. Keep Xcode signed in and phone unlocked.
 xcodebuild test -project HEXMobile.xcodeproj -scheme HEXMobile -configuration Debug \
   -destination "id=$SIM_UDID" -derivedDataPath "$build/DerivedData" \
   -only-testing:HEXMobileTests/GeminiTranscriptionTests \
-  -only-testing:HEXMobileTests/CustomVocabularyTests \
+  -only-testing:HEXMobileTests/CustomVocabularySettingsTests \
+  -only-testing:HEXMobileTests/WordReplacementsTests \
+  -only-testing:HEXMobileTests/SoundAlikeSpellingTests \
+  -only-testing:HEXMobileTests/VocabularySpellingTests \
   -only-testing:HEXMobileTests/DictationControllerTests
 xcodebuild build -project HEXMobile.xcodeproj -scheme HEXMobile -configuration Debug \
   -destination "id=$DEVICE_UDID" -derivedDataPath "$build/DerivedData" \

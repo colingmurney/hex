@@ -123,7 +123,7 @@ a mismatch, selecting the team in Xcode on that target can attach the group.
 - [Settings](docs/settings-and-home.md) put the model in shared defaults and
   [share a Keychain item via the existing App Group](https://developer.apple.com/documentation/security/sharing-access-to-keychain-items-among-a-collection-of-apps).
 - [Google Transcribe](https://aistudio.google.com/docs/transcribe) uses
-  POST /v1beta/interactions with x-goog-api-key, inline audio/wav, verbatim
+  POST /v1beta/interactions with x-goog-api-key, inline audio/wav, Verbatim or Smart
   and store=false. Only completed model output is accepted. No developer prompt.
   [Free tier](https://aistudio.google.com/docs/models/gemini-transcribe-1)
   data may be used for product improvement even with interaction storage off.
