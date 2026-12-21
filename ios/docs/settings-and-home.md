@@ -8,12 +8,16 @@ and every `--snap-state` scene the app and the keyboard render.
 ## Settings (`ContentView`, `HEXMobile/Settings/`)
 
 In the personal fork on iOS 26+, Dictation › Transcription engine selects
-Local (default) or Gemini Transcribe 1. Save writes the model to shared defaults
-and any new key to the device-only Keychain with the app group as access group.
-A blank field keeps the saved key. Remove saved key also selects Local.
+Local (default) or Gemini Transcribe 1. Engine and option changes save
+immediately. With no key, choosing Gemini opens setup and leaves Local active
+until Save key and use Gemini. Add key alone keeps the current engine. Manage
+can test, replace or remove the key. Cancel discards the draft. Removal resets
+options and returns to Local. The device-only Keychain item uses the App Group
+access group. Save checks the value by reading it back. A fixed mask and
+Keychain status remain visible with either engine. No secret characters appear.
 Existing installations default to Verbatim, automatic language detection,
-direct keyboard only, with vocabulary sharing and local retry off. The
-Gemini-only controls are drafts until Save. Smart skips style and cleanup
+direct keyboard only, with vocabulary sharing and local retry off.
+Smart skips style and cleanup
 on cloud success. Local controls still apply to preview and local jobs.
 Test uses the entered or saved key and a bundled synthetic speech sample
 (`GeminiTest.wav`, generated with eSpeak NG saying “Testing dictation. One two
