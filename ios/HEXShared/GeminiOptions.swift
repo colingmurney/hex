@@ -1,4 +1,7 @@
 import Foundation
+#if DEBUG && canImport(os)
+import os
+#endif
 
 /// New permissions default off for existing keyboard users. Never persist terms here.
 nonisolated struct GeminiOptions: Codable, Equatable, Sendable {
@@ -67,6 +70,9 @@ nonisolated struct GeminiOptions: Codable, Equatable, Sendable {
             )
         } catch let failure as GeminiFailure where canRetryLocally(failure) {
             try Task.checkCancellation()
+            #if DEBUG && canImport(os)
+            Logger(subsystem: "hex.personal", category: "dictation").notice("Retrying Gemini recording locally")
+            #endif
             return nil
         }
     }

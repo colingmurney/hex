@@ -1,4 +1,7 @@
 import Foundation
+#if DEBUG && canImport(os)
+import os
+#endif
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -115,6 +118,9 @@ nonisolated enum GeminiTranscription {
             let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
             defer { session.invalidateAndCancel() }
             try Task.checkCancellation()
+            #if DEBUG && canImport(os)
+            Logger(subsystem: "hex.personal", category: "dictation").notice("Gemini upload requested")
+            #endif
             let (data, response) = try await session.upload(for: request, from: body)
             try Task.checkCancellation()
             guard let http = response as? HTTPURLResponse else { throw GeminiFailure.service }
