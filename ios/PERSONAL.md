@@ -1,6 +1,6 @@
 # Personal Hex · Phase 1
 
-**Next checkpoint — build and verify Gemini on the iPhone.** Forked from
+**MVP verified on iPhone 13 on 2026-12-20.** Forked from
 [dev at 7b17f790](https://github.com/anomalyco/hex/tree/7b17f790a2d7e36b7f3f51c9353c2e897855f9c2/ios).
 Keep the [MIT notice](../LICENSE) and [acknowledgements](docs/acknowledgements.md).
 Actions disabled. Debug only. The upstream Release audit expects upstream IDs.
@@ -12,12 +12,35 @@ Actions disabled. Debug only. The upstream Release audit expects upstream IDs.
   untested. Simulator reported 1,347 tests, 12 skipped and one failure in
   `AutocorrectEngineTests.testYourOwnApostropheFixesLeanItsTowardIts`.
   Upstream comparison pending.
-- **Gemini branch** has the API client, Keychain settings, synthetic test audio
-  and keyboard routing. Linux passed Swift parsing, the export check and four
-  isolated tests with a stub preferences bridge. Xcode, Keychain access,
-  live Google response, keyboard memory and device behavior await verification.
+- **Gemini MVP** at [bc421389](https://github.com/colingmurney/hex/commit/bc42138986c4effab8cddcae8773af7fdd2445b6)
+  includes the Mac fix to the URLSession redirect delegate signature. Mac
+  handoff confirmed 4/4 focused simulator tests, signed device install,
+  synthetic test, Keychain save and reuse, and 10 keyboard completions with
+  the containing app terminated. Insertion in two apps, cancellation, repeat,
+  reopening, preview off/in bar, offline errors, switching back to Local and
+  returning to Gemini passed. The owner confirmed offline Local dictation.
+- **Debug observations** included 0.64–1.10 s after Done for 2–16 s clips,
+  3.84 s for 54.9 s, a 45.8 MB peak footprint and no memory warnings or
+  keyboard restarts. A 0.3 s tap reached Gemini. Failed uploads require a
+  new dictation. These observations do not establish safety near the cap.
+- **Still unverified** — redirect refusal, key removal, near-limit behavior,
+  live quota and invalid-key errors, styles and translation with Gemini.
+  Install the Apple language packs and confirm translation remains enabled
+  before testing it. The earlier attempt had the switch off.
 
-## Mac handoff for the existing installation
+## Renewal and rollback
+
+The first profiles expire 2026-12-27. From the existing build folder use
+the device build and install commands below with the saved team, same IDs
+and unlocked phone. Skip export and project generation for renewal.
+
+```sh
+build="$HOME/HexGemini"
+cd "$build/ios"
+xcrun devicectl list devices
+```
+
+## Recreating a build from Git
 
 Start from a clean checkout. Fetch the feature branch explicitly even in a
 single-branch clone. Keep the original baseline folder for rollback. The new
@@ -27,8 +50,8 @@ Keep the suffix, team, device identifiers and key outside Git.
 ```sh
 cd "$HOME/Developer/hex-personal"
 git fetch origin refs/heads/personal/gemini-transcription:refs/remotes/origin/personal/gemini-transcription
-git switch -c personal/gemini-transcription origin/personal/gemini-transcription
-build="$HOME/HexGemini"
+git switch --detach bc42138986c4effab8cddcae8773af7fdd2445b6
+build="$HOME/HexGemini-Rebuild"
 bash ios/scripts/personal-baseline.sh "$(cat "$HOME/.config/hex-personal/suffix")" "$build"
 cd "$build/ios"
 "$HOME/.local/bin/xcodegen" generate
@@ -36,7 +59,7 @@ xcrun simctl list devices available
 xcrun devicectl list devices
 ```
 
-Use a fresh export directory each time the source commit changes. The script
+This pins the verified source. Use a fresh directory for each new export. The script
 exports committed HEAD only. Stop if export fails. Set SIM_UDID and DEVICE_UDID
 locally from the lists above (use the Xcode destination ID for the phone).
 Keep Xcode signed in and the paired phone connected and unlocked.
