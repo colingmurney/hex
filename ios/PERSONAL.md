@@ -1,4 +1,13 @@
-# Personal Hex · Phase 1
+# Personal Hex · Phase 2
+
+**Gemini options and key management await Mac and phone verification.**
+Linux parsed changed Swift sources, checked a fresh export, and ran seven
+isolated tests with stubbed platform dependencies and Linux delegate dispatch.
+The two pipeline tests and Apple-specific behavior need Xcode. See the
+[Mac handoff](MAC-HANDOFF.md), [settings](docs/settings-and-home.md) and
+[dictation behavior](docs/dictation.md).
+
+## Phase 1 results
 
 **MVP verified on iPhone 13 on 2026-12-20.** Forked from
 [dev at 7b17f790](https://github.com/anomalyco/hex/tree/7b17f790a2d7e36b7f3f51c9353c2e897855f9c2/ios).
@@ -21,8 +30,8 @@ Actions disabled. Debug only. The upstream Release audit expects upstream IDs.
   returning to Gemini passed. The owner confirmed offline Local dictation.
 - **Debug observations** included 0.64–1.10 s after Done for 2–16 s clips,
   3.84 s for 54.9 s, a 45.8 MB peak footprint and no memory warnings or
-  keyboard restarts. A 0.3 s tap reached Gemini. Failed uploads require a
-  new dictation. These observations do not establish safety near the cap.
+  keyboard restarts. In Phase 1 a 0.3 s tap reached Gemini and failures required
+  a new dictation. These observations do not establish safety near the cap.
 - **Still unverified** — redirect refusal, key removal, near-limit behavior,
   live quota and invalid-key errors, styles and translation with Gemini.
   Install the Apple language packs and confirm translation remains enabled
@@ -40,7 +49,7 @@ cd "$build/ios"
 xcrun devicectl list devices
 ```
 
-## Recreating a build from Git
+## Recreating the verified Phase 1 build from Git
 
 Start from a clean checkout. Fetch the feature branch explicitly even in a
 single-branch clone. Keep the original baseline folder for rollback. The new
@@ -79,7 +88,7 @@ For renewal after [seven days](https://developer.apple.com/help/account/basics/a
 repeat build and install with the same folder and identifiers. For rollback set
 `build="$HOME/HexBaseline"`, change to its ios directory and rebuild and install.
 
-## Acceptance on the phone
+## Phase 1 acceptance on the phone
 
 1. Open Hex Fork › Dictation. Set Keep mic warm and Live words off for testing.
    Ensure Settings › General › Keyboard › Keyboards › Hex Fork Keyboard has
