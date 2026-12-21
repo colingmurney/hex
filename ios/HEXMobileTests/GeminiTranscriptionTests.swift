@@ -20,6 +20,24 @@ final class GeminiTranscriptionTests: XCTestCase {
         }
     }
 
+    // Dispatch through the protocol. A near-match to the optional Apple delegate
+    // method compiles with a warning but otherwise silently permits redirects.
+    func testRedirectRefusal() throws {
+        let delegate: any URLSessionTaskDelegate = GeminiTranscription.NoRedirect()
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let url = GeminiTranscription.endpoint
+        let task = session.dataTask(with: url) // Never resumed. No key or network.
+        let response = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 307, httpVersion: nil, headerFields: nil))
+        let redirect = URLRequest(url: try XCTUnwrap(URL(string: "https://example.invalid/")))
+        let called = expectation(description: "Redirect delegate called")
+        delegate.urlSession?(session, task: task, willPerformHTTPRedirection: response, newRequest: redirect) {
+            XCTAssertNil($0)
+            called.fulfill()
+        }
+        wait(for: [called], timeout: 1)
+    }
+
     func testAudioOnly() throws {
         let marker = UUID().uuidString
         let request = try GeminiTranscription.request(key: marker)
