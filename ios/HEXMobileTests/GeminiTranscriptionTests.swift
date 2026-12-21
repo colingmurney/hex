@@ -38,7 +38,7 @@ final class GeminiTranscriptionTests: XCTestCase {
         let enabled = try config(.init(smart: true, languageCode: "fr-FR", sendVocabulary: true))
         XCTAssertEqual(enabled["custom_vocabulary"] as? [String], terms)
         XCTAssertEqual(enabled["language_codes"] as? [String], ["fr-FR"])
-        XCTAssertEqual(enabled["mode"] as? [String: String], ["type": "smart"])
+        XCTAssertEqual(enabled["mode"] as? String, "smart")
         XCTAssertNil(try config(.init(languageCode: "unsupported"))["language_codes"])
     }
 
@@ -105,11 +105,32 @@ final class GeminiTranscriptionTests: XCTestCase {
             replacements: [.init(heard: "widget", meant: "gadget")],
             lowercase: true, numbersAsDigits: true, cleanupTagger: true
         )
-        let result = await pipeline.run("API widget", preserveFormatting: true) { _ in
+        let result = await pipeline.run("API widget", preserveFormatting: true, refine: { _ in
             XCTFail("Smart must skip refinement")
             return "changed"
-        }
+        })
         XCTAssertEqual(result.formatted, "API gadget")
+    }
+
+    @MainActor
+    func testSmartPipelineTranslation() async {
+        let settings = DictationTranslationSettings()
+        let wasEnabled = settings.isEnabled, target = settings.targetLanguage, failure = settings.lastFailure
+        defer {
+            settings.isEnabled = wasEnabled
+            settings.targetLanguage = target
+            settings.lastFailure = failure
+        }
+        settings.isEnabled = true
+        settings.targetLanguage = "fr"
+        let stub = StubTranslator()
+        stub.replies = [.success("Mon API")]
+        let pipeline = DictationPipeline(
+            style: .casual, language: "en-US", lowercase: true, translationEngine: stub.engine
+        )
+        let result = await pipeline.run("My API", preserveFormatting: true)
+        XCTAssertEqual(stub.inputs, ["My API"])
+        XCTAssertEqual(result.formatted, "Mon API")
     }
 
     func testFailures() {

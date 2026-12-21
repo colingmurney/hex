@@ -45,7 +45,9 @@ nonisolated struct GeminiOptions: Codable, Equatable, Sendable {
     }
 
     func configuration(vocabulary: [String]) -> [String: Any] {
-        var config: [String: Any] = ["mode": ["type": smart ? "smart" : "verbatim"]]
+        var config: [String: Any] = ["mode": ["type": "verbatim"]]
+        // Google's shorthand for new speech, without a document to edit.
+        if smart { config["mode"] = "smart" }
         if Self.languages.contains(languageCode) { config["language_codes"] = [languageCode] }
         if sendVocabulary && !vocabulary.isEmpty { config["custom_vocabulary"] = Array(vocabulary.prefix(1_000)) }
         return ["transcription_config": config]
