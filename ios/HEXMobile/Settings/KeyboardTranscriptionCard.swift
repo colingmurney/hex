@@ -200,6 +200,10 @@ struct KeyboardTranscriptionCard: View {
                 : "Hex, warm sessions and system controls use Local.")
                 .font(.footnote)
         }
+        // Match SettingsToggleRow: the app's white accent hides which side a switch is on.
+        .toggleStyle(SwitchToggleStyle(tint: HexTheme.success))
+        // The disclosure clips a switch's trailing edge without this.
+        .padding(.trailing, 2)
     }
 
     private static func languageName(_ code: String) -> String {
