@@ -68,11 +68,14 @@ struct KeyboardTranscriptionCard: View {
             return "Local is active. Choosing Gemini sends finished recordings to Google for the enabled paths."
         }
         guard status == .saved else { return "Gemini needs a saved API key. Add one or switch to Local." }
-        return "Gemini is active for direct keyboard dictation. Finished recordings go to Google. Keep mic warm off for direct capture."
+        return options.includeApp
+            ? "Gemini sends finished keyboard, app and system recordings to Google."
+            : "Gemini sends direct keyboard recordings to Google. The app and warm sessions use Local."
     }
 
     private var keyRow: some View {
         Button {
+            guard editor == nil else { return }
             confirmation = ""
             editor = status == .saved ? .manage : .add
         } label: {
@@ -111,6 +114,7 @@ struct KeyboardTranscriptionCard: View {
     }
 
     private func select(_ choice: KeyboardTranscriptionModel) {
+        guard editor == nil else { return }
         failed = false
         confirmation = ""
         if choice == .gemini {
@@ -141,15 +145,37 @@ struct KeyboardTranscriptionCard: View {
 
     private var geminiControls: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Transcription mode", selection: option(\.smart)) {
-                Text("Verbatim").tag(false)
-                Text("Smart").tag(true)
+            Picker("Formatting", selection: option(\.smart)) {
+                Text("Hex formatting").tag(false)
+                Text("Gemini Smart").tag(true)
             }
             .pickerStyle(.segmented)
             Text(options.smart
-                ? "Google applies spoken edits and formatting. Hex skips cleanup and style. Local spelling, replacements and translation still apply."
-                : "Hex applies your style and formatting after transcription.")
+                ? "Gemini can rewrite spoken corrections. Hex skips Style and cleanup."
+                : "Hex applies the Style below. Gemini may still omit fillers.")
                 .font(.footnote)
+            DisclosureGroup {
+                advancedOptions.padding(.top, 8)
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Gemini options")
+                    Text(optionSummary)
+                        .font(.footnote)
+                        .foregroundStyle(HexTheme.textMuted)
+                }
+            }
+        }
+    }
+
+    private var optionSummary: String {
+        var items = [options.languageCode.isEmpty ? "Auto language" : options.languageCode]
+        if options.sendVocabulary { items.append("Vocabulary sharing on") }
+        if options.fallback { items.append("Local retry") }
+        return items.joined(separator: " · ")
+    }
+
+    private var advancedOptions: some View {
+        VStack(alignment: .leading, spacing: 10) {
             LabeledContent("Language hint") {
                 Picker("Language hint", selection: option(\.languageCode)) {
                     Text("Automatic").tag("")
@@ -160,9 +186,11 @@ struct KeyboardTranscriptionCard: View {
                 .labelsHidden()
                 .pickerStyle(.menu)
             }
+            Text("Automatic lets Gemini detect speech. A hint also sets the source for Apple translation. With Automatic, translation uses Hex’s dictation language.")
+                .font(.footnote)
             Toggle("Send custom vocabulary", isOn: option(\.sendVocabulary))
             if options.sendVocabulary {
-                Text("Google receives the active Custom vocabulary list with each recording. Learned corrections and word replacements stay local.")
+                Text("Google receives active terms as hints. For consistent spelling, add a local rule under Custom vocabulary › Word replacements.")
                     .font(.footnote)
             }
             Toggle("Retry locally on network failure", isOn: option(\.fallback))
@@ -225,16 +253,16 @@ private struct GeminiKeySheet: View {
                     .textFieldStyle(.roundedBorder)
                     .privacySensitive()
 
-                    if !entered.isEmpty {
-                        Button(action: save) {
-                            Text(saveTitle)
-                                .font(.headline)
-                                .foregroundStyle(HexTheme.textContrast)
-                                .frame(maxWidth: .infinity, minHeight: 50)
-                                .background(HexTheme.bgContrast, in: RoundedRectangle(cornerRadius: 12))
-                        }
-                        .buttonStyle(.plain)
+                    Button(action: save) {
+                        Text(saveTitle)
+                            .font(.headline)
+                            .foregroundStyle(HexTheme.textContrast)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .background(HexTheme.bgContrast, in: RoundedRectangle(cornerRadius: 12))
                     }
+                    .buttonStyle(.plain)
+                    .disabled(entered.isEmpty)
+                    .opacity(entered.isEmpty ? 0.55 : 1)
                     if action == .manage || !entered.isEmpty {
                         Button(test == nil ? (entered.isEmpty ? "Test saved key" : "Test entered key") : "Testing…") {
                             startTest()

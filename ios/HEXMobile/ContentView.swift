@@ -702,6 +702,9 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(spacing: 6) {
+                Text(dictation.transcriptUsedGemini ? "Via Gemini" : "Local")
+                    .font(.footnote)
+                    .foregroundStyle(HexTheme.textMuted)
                 Spacer()
 
                 Button(dictation.copied ? String(localized: "Copied") : String(localized: "Copy")) {

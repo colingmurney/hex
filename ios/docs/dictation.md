@@ -25,7 +25,10 @@ replacements and cursor context stay local. The synthetic connection test always
 uses the original audio-only request. Optional fallback reuses the WAV on a
 connection failure or timeout. There is no second upload.
 
-Verbatim runs through the usual Hex pipeline. Smart uses Google's editing and
+Hex formatting requests Gemini verbatim and runs the usual Hex pipeline.
+The upstream Style named Verbatim can't restore words the model omitted.
+Trigger a specific spelling using Custom vocabulary › Word replacements.
+Successful translations continue to skip replacements. Gemini Smart uses Google's editing and
 formatting, retaining local corrections, spelling and translation but skipping
 cleanup, refinement and style formatting. Translation uses the explicit Gemini
 hint if selected, otherwise Hex's configured locale. Automatic detection affects

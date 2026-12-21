@@ -123,6 +123,7 @@ final class DictationController {
 
     var isModelReady = false
     var transcript = ""
+    private(set) var transcriptUsedGemini = false
     @ObservationIgnored var audioLevel: Float = 0
     @ObservationIgnored var loudnessDB: Float = -120
     @ObservationIgnored private var rawRecordingDuration: TimeInterval = 0
@@ -542,6 +543,7 @@ final class DictationController {
 
     func clearTranscript() {
         transcript = ""
+        transcriptUsedGemini = false
         copied = false
     }
 
@@ -842,6 +844,7 @@ final class DictationController {
                 // result all carry the signed text, and the keyboard leaves it as it is.
                 let formatted = SignatureSettings().signed(stages.formatted)
                 self.recordingDuration = 0
+                self.transcriptUsedGemini = usedGemini
                 self.transcript = formatted
                 if keyboardJobID == nil && !formatted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     self.keyboardBridge.recordSuccessfulDictation()

@@ -15,7 +15,12 @@ can test, replace or remove the key. Cancel discards the draft. Removal resets
 options and returns to Local. The device-only Keychain item uses the App Group
 access group. Save checks the value by reading it back. A fixed mask and
 Keychain status remain visible with either engine. No secret characters appear.
-Existing installations default to Verbatim, automatic language detection,
+The save button stays visible and disabled for an empty key. The first key
+sheet requested wins until it closes. Home labels the transcript with the
+engine that returned it, including a local retry, independent of later settings.
+
+Gemini options expands inline for language, vocabulary, local retry and scope.
+Fresh installations default to Hex formatting, automatic language detection,
 direct keyboard only, with vocabulary sharing and local retry off.
 Smart skips style and cleanup
 on cloud success. Local controls still apply to preview and local jobs.

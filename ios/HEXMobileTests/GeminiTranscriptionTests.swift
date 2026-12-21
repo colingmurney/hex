@@ -133,6 +133,22 @@ final class GeminiTranscriptionTests: XCTestCase {
         XCTAssertEqual(result.formatted, "Mon API")
     }
 
+    @MainActor
+    func testExplicitReplacementWinsInBothFormattingModes() async {
+        let pipeline = DictationPipeline(
+            style: .verbatim, language: "en-US", vocabulary: ["kwibble"],
+            replacements: [.init(heard: "quibble", meant: "kwibble")]
+        )
+        // Same source and target keeps the user's translation settings out of this test.
+        let source = Locale.Language(identifier: DictationTranslationSettings().targetLanguage)
+        for smart in [false, true] {
+            let result = await pipeline.run(
+                "Use quibble today", translationSource: source, preserveFormatting: smart
+            )
+            XCTAssertEqual(result.formatted, "Use kwibble today")
+        }
+    }
+
     func testFailures() {
         func check(_ status: Int, _ expected: GeminiFailure, _ json: String = "{}") {
             XCTAssertThrowsError(try GeminiTranscription.transcript(status: status, data: Data(json.utf8))) {
